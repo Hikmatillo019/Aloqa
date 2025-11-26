@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="uz">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Maktab — Galereya</title>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Maktab Galereyasi</h1>
+        <p class="lead">Rasmlarni ko'rish va yangi rasmlarni qo'shish uchun quyidagi tugmadan foydalaning.</p>
+      </div>
+      <div class="controls">
+        <label class="btn" for="upload-input">Rasm qo'shish</label>
+        <button class="btn ghost" id="clearBtn">Barchasini o'chirish</button>
+        <input id="upload-input" type="file" accept="image/*" multiple />
+      </div>
+    </header>
+
+    <main>
+      <section id="gallerySection">
+        <div id="gallery" class="gallery">
+          <!-- JavaScript will populate images here -->
+        </div>
+        <div id="empty" class="empty" style="display:none">
+          <strong>Hozircha rasmlar yo'q</strong>
+          <p>«Rasm qo'shish» tugmasi orqali galereyaga rasmlar yuklang.</p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Lightbox -->
+  <div id="lightbox" class="lightbox" role="dialog" aria-hidden="true">
+    <div class="close-btn" id="closeBtn" aria-label="Yopish">✕</div>
+    <div class="lightbox-content">
+      <img id="lbImage" alt="" />
+      <div class="caption" id="lbCaption"></div>
+    </div>
+  </div>
+
+  <script>
+    // Sample initial images (Unsplash). You can replace these URLs with your school's photos.
+    const initialImages = [
+      {src: 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?q=80&w=1600&auto=format&fit=crop&ixlib=rb-4.0.3&s=1a2b3c', title: 'Sinfxona 1'},
+      {src: 'https://images.unsplash.com/photo-1519452575417-564c1401ecc0?q=80&w=1600&auto=format&fit=crop&ixlib=rb-4.0.3&s=2b3c4d', title: 'Kutubxona'},
+      {src: 'https://images.unsplash.com/photo-1529333166437-7750a6dd5a70?q=80&w=1600&auto=format&fit=crop&ixlib=rb-4.0.3&s=3c4d5e', title: 'Sport zali'},
+      {src: 'https://images.unsplash.com/photo-1581091870622-3f9a3a3eef9d?q=80&w=1600&auto=format&fit=crop&ixlib=rb-4.0.3&s=4d5e6f', title: 'Tabiat darsi'}
+    ];
+
+    const galleryEl = document.getElementById('gallery');
+    const emptyEl = document.getElementById('empty');
+    const uploadInput = document.getElementById('upload-input');
+    const clearBtn = document.getElementById('clearBtn');
+    const lightbox = document.getElementById('lightbox');
+    const lbImage = document.getElementById('lbImage');
+    const lbCaption = document.getElementById('lbCaption');
+    const closeBtn = document.getElementById('closeBtn');
+
+    let images = [];
+
+    function renderGallery(){
+      galleryEl.innerHTML = '';
+      if(images.length === 0){
+        emptyEl.style.display = 'block';
+      } else {
+        emptyEl.style.display = 'none';
+        images.forEach((img, idx) => {
+          const card = document.createElement('div');
+          card.className = 'card';
+          card.tabIndex = 0;
+          card.setAttribute('data-idx', idx);
+
+          const picture = document.createElement('img');
+          picture.className = 'thumb';
+          picture.loading = 'lazy';
+          picture.src = img.src;
+          picture.alt = img.title || 'Maktab rasmi';
+
+          const meta = document.createElement('div');
+          meta.className = 'meta';
+          meta.innerHTML = `<h3>${escapeHtml(img.title || '')}</h3><p>${escapeHtml(img.caption || '')}</p>`;
+
+          card.appendChild(picture);
+          card.appendChild(meta);
+
+          // open lightbox on click or enter
+          card.addEventListener('click', () => openLightbox(idx));
+          card.addEventListener('keypress', (e) => { if(e.key === 'Enter') openLightbox(idx); });
+
+          galleryEl.appendChild(card);
+        });
+      }
+    }
+
+    function openLightbox(index){
+      const img = images[index];
+      lbImage.src = img.src;
+      lbImage.alt = img.title || 'Rasm';
+      lbCaption.textContent = img.title || '';
+      lightbox.classList.add('open');
+      lightbox.setAttribute('aria-hidden', 'false');
+    }
+
+    function closeLightbox(){
+      lightbox.classList.remove('open');
+      lightbox.setAttribute('aria-hidden', 'true');
+      lbImage.src = '';
+      lbCaption.textContent = '';
+    }
+
+    // Utility: basic HTML escape
+    function escapeHtml(str){
+      return String(str)
+        .replace(g, '&amp;')
+        .replace(g, '&lt;')
+        .replace(g, '&gt;')
+        .replace(g, '&quot;')
+        .replace(g, '&#039;');
+    }
+
+    // Handle file uploads (client-side only)
+    uploadInput.addEventListener('change', (e) => {
+      const files = Array.from(e.target.files);
+      if(files.length === 0) return;
+      files.forEach(file => {
+        if(!file.type.startsWith('image/')) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          images.unshift({src: reader.result, title: file.name});
+          renderGallery();
+        };
+        reader.readAsDataURL(file);
+      });
+      // reset input so same file can be added again if needed
+      uploadInput.value = '';
+    });
+
+    // Clear gallery (client-side only)
+    clearBtn.addEventListener('click', () => {
+      if(!confirm('Galereyadagi barcha rasmlarni ')) return;
+      images = [];
+      renderGallery();
+    });
+
+    // Lightbox close handlers
+    closeBtn.addEventListener('click', closeLightbox);
+    lightbox.addEventListener('click', (e)=>{ if(e.target === lightbox) closeLightbox(); });
+    document.addEventListener('keydown', (e)=>{ if(e.key === 'Escape') closeLightbox(); });
+
+    // Initialize with sample images
+    images = initialImages.slice();
+    renderGallery();
+  </script>
+</body>
+</html>
